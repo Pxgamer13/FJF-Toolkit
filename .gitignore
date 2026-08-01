@@ -46,3 +46,12 @@ SLES_*
 SCES_*
 FULL_AFS_FILE_DUMP*/
 EXTRACTED*/
+
+# Build output
+target/
+
+# Temporary folder used by jpackage
+package-input/
+
+# Generated executable
+release/
