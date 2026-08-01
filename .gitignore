@@ -1,0 +1,48 @@
+# Maven build
+target/
+
+# NetBeans
+nbproject/private/
+build/
+dist/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# Visual Studio Code
+.vscode/
+
+# Java
+*.class
+*.log
+hs_err_pid*
+
+# Operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.bak2
+*.bak3
+
+# Local test files and game data
+*.iso
+*.afs
+*.elf
+SLPS_*
+SLES_*
+SCES_*
+FULL_AFS_FILE_DUMP*/
+EXTRACTED*/
