@@ -1,14 +1,21 @@
 # FJF Toolkit
 
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Platform](https://img.shields.io/badge/platform-Windows-success)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Release](https://img.shields.io/github/v/release/Pxgamer13/FJF-Toolkit?label=release)
+
 ![FJF Toolkit main window](docs/images/main-window.png)
 
-FJF Toolkit is an all-in-one modding toolkit for **Saint Seiya: The Sanctuary** on PlayStation 2.
+FJF Toolkit is an **all-in-one modding toolkit** for **Saint Seiya: The Sanctuary (PlayStation 2)**.
 
 ## Download
 
-[Download the latest Windows release](https://github.com/Pxgamer13/FJF-Toolkit/releases/latest)
+➡ **[Download the latest Windows release](https://github.com/Pxgamer13/FJF-Toolkit/releases/latest)**
 
-The Windows portable version includes its own Java Runtime, so no Java installation is required.
+The Windows version already includes its own Java Runtime, so **no Java installation is required**.
+
+---
 
 ## Features
 
@@ -17,82 +24,102 @@ The Windows portable version includes its own Java Runtime, so no Java installat
 - Extract FJF containers.
 - Rebuild extracted FJF structures.
 - Open and edit structured `.txt` and `.bin` game text files.
-- Intelligent drag-and-drop file detection.
-- Apply the Spanish character compatibility patch.
-- Restore patched Spanish characters while editing text.
-- Update the game ELF buffer table using `AFSDATA.AFS`.
+- Intelligent Drag & Drop support.
+- Spanish character compatibility patch.
+- Automatic restoration of patched Spanish characters while editing.
+- Automatic ELF buffer patching using `AFSDATA.AFS`.
+
+---
 
 ## Usage
 
-### Compress or decompress files
+### Compress / Decompress
 
-Use the corresponding action in the main window and select the file to process.
+Select the desired operation and choose the file to process.
 
-### Extract an FJF container
+### Extract FJF
 
-Select an `.fjf`, `.fje` or compatible `.bin` file.
+Open any supported `.fjf`, `.fje` or compatible `.bin` container.
 
-The toolkit extracts its contents and generates the required `type.hep` metadata.
+### Rebuild
 
-### Rebuild an extracted file
+Select the generated `type.hep` file from the extracted folder.
 
-Select the `type.hep` file from the extracted folder.
+### Game Text Editor
 
-Enable the Spanish character patch before rebuilding when working with the Spanish localization.
+Supports:
 
-### Edit game text
+- Editing text entries
+- Insert / Delete
+- Reorder subtitles
+- Multiline editing
+- Save As
+- Replace Current File
 
-Open a supported `.txt` or `.bin` file with the integrated game text editor.
-
-The editor supports:
-
-- Editing individual entries.
-- Adding and deleting entries.
-- Reordering entries.
-- Multiline text.
-- Saving as a new file.
-- Replacing the current file.
-
-### Patch the game ELF buffer table
+### Patch Game ELF Buffer
 
 Select the game ELF.
 
-The toolkit searches for:
+The toolkit automatically searches for:
 
 ```text
 DATA/AFSDATA.AFS
 ```
 
-and calculates the buffer sizes from the AFS header before updating the ELF table.
+and updates the internal buffer table using the AFS header.
+
+---
 
 ## Requirements
 
-### Windows release
+### Windows Release
 
-- Windows 10 or Windows 11
-- 64-bit system
-- No separate Java installation required
+- Windows 10 / 11 (64-bit)
+- No Java installation required
 
-### Building from source
+### Build from Source
 
-- JDK 17 or later
+- JDK 17+
 - Maven
-
-Build with:
 
 ```bash
 mvn clean package
 ```
 
-Run the generated JAR with:
+Run:
 
 ```bash
 java -jar target/FJF-Toolkit-1.0.0.jar
 ```
 
+---
+
+## Roadmap
+
+### Completed
+
+- [x] CMPS Compression
+- [x] CMPS Decompression
+- [x] FJF Extraction
+- [x] FJF Rebuild
+- [x] Game Text Editor
+- [x] Drag & Drop
+- [x] Spanish Character Patch
+- [x] Automatic ELF Buffer Patch
+
+### Planned
+
+- [ ] TIM2 Preview
+- [ ] Hex Viewer
+- [ ] Batch Processing
+
+---
+
 ## Version
 
-Current version: **1.0.0**
+**Current Version:** **1.0.0**
+
+---
 
 ## Credits
 
@@ -100,10 +127,12 @@ Developed by **Pxgamer13**
 
 Special thanks to **HiroTex**
 
+---
+
 ## Disclaimer
 
-This is an unofficial fan-made modding tool.
+This is an unofficial fan-made modding tool for Saint Seiya: The Sanctuary (PS2).
 
-It is not affiliated with or endorsed by Bandai Namco, Toei Animation, or the owners of Saint Seiya.
+It is not affiliated with or endorsed by Bandai Namco, Toei Animation or the Saint Seiya copyright holders.
 
-No copyrighted game files are included.
+No copyrighted game assets are distributed with this project.
