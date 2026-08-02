@@ -1,6 +1,6 @@
 # FJF Toolkit
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows-success)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Release](https://img.shields.io/github/v/release/Pxgamer13/FJF-Toolkit?label=release)
@@ -25,9 +25,12 @@ The Windows version already includes its own Java Runtime, so **no Java installa
 - Rebuild extracted FJF structures.
 - Open and edit structured `.txt` and `.bin` game text files.
 - Intelligent Drag & Drop support.
-- Spanish character compatibility patch.
+- Subtitle reordering (Move Up / Move Down).
 - Automatic restoration of patched Spanish characters while editing.
+- Optional Spanish Patch when saving or replacing subtitle files.
+- Spanish character compatibility patch.
 - Automatic ELF buffer patching using `AFSDATA.AFS`.
+- Improved compatibility with original game text files.
 
 ---
 
@@ -49,12 +52,14 @@ Select the generated `type.hep` file from the extracted folder.
 
 Supports:
 
-- Editing text entries
-- Insert / Delete
-- Reorder subtitles
+- Open `.txt` and `.bin` subtitle files
 - Multiline editing
+- Insert / Delete subtitles
+- Move subtitles up and down
 - Save As
 - Replace Current File
+- Optional Spanish Patch when saving
+- Automatic restoration of Spanish characters from patched files
 
 ### Patch Game ELF Buffer
 
@@ -70,11 +75,22 @@ and updates the internal buffer table using the AFS header.
 
 ---
 
+## What's New in v1.1.0
+
+- Added optional Spanish Patch directly from the subtitle editor.
+- Improved compatibility with original game subtitle files.
+- Better handling of malformed subtitle entries.
+- Improved subtitle editor usability.
+- Improved diagnostics showing the file that caused patching errors.
+- Various bug fixes and stability improvements.
+
+---
+
 ## Requirements
 
 ### Windows Release
 
-- Windows 10 / 11 (64-bit)
+- Windows 10 / Windows 11 (64-bit)
 - No Java installation required
 
 ### Build from Source
@@ -89,7 +105,7 @@ mvn clean package
 Run:
 
 ```bash
-java -jar target/FJF-Toolkit-1.0.0.jar
+java -jar target/FJF-Toolkit-1.1.0.jar
 ```
 
 ---
@@ -107,17 +123,11 @@ java -jar target/FJF-Toolkit-1.0.0.jar
 - [x] Spanish Character Patch
 - [x] Automatic ELF Buffer Patch
 
-### Planned
-
-- [ ] TIM2 Preview
-- [ ] Hex Viewer
-- [ ] Batch Processing
-
 ---
 
 ## Version
 
-**Current Version:** **1.0.0**
+**Current Version:** **1.1.0**
 
 ---
 
