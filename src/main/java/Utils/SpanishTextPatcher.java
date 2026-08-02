@@ -185,8 +185,23 @@ public final class SpanishTextPatcher {
             );
         }
 
-        int replacementCount
-                = patchTextEntries(data);
+        int replacementCount;
+
+        try {
+            replacementCount
+                    = patchTextEntries(
+                            data
+                    );
+
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Error processing file:\n"
+                    + normalizedInput
+                    + "\n\n"
+                    + ex.getMessage(),
+                    ex
+            );
+        }
 
         if (normalizedInput.equals(normalizedOutput)
                 && createBackup) {
@@ -276,31 +291,13 @@ public final class SpanishTextPatcher {
             int endByte
                     = endUnit * 2;
 
-            int separatorByte
-                    = findLastEntrySeparator(
+            int terminatorByte
+                    = findEntryTerminatorByte(
                             data,
                             startByte,
                             endByte,
                             entryIndex
                     );
-
-            int terminatorByte
-                    = separatorByte - 2;
-
-            int terminator
-                    = readUnsignedShortLittleEndian(
-                            data,
-                            terminatorByte
-                    );
-
-            if (terminator != 0x0000) {
-                throw new IllegalArgumentException(
-                        "La entrada "
-                        + entryIndex
-                        + " no contiene el terminador 0x0000 "
-                        + "antes del separador 0x00FF."
-                );
-            }
 
             /*
          * Parcheamos solamente el contenido anterior
@@ -320,6 +317,88 @@ public final class SpanishTextPatcher {
         }
 
         return replacementCount;
+    }
+
+    private static int findEntryTerminatorByte(
+            byte[] data,
+            int startByte,
+            int endByte,
+            int entryIndex
+    ) {
+        /*
+     * Formato normal:
+     *
+     * ... texto ...
+     * 0000
+     * 00FF
+         */
+        for (int position = endByte - 2;
+                position >= startByte;
+                position -= 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            position
+                    );
+
+            if (value != 0x00FF) {
+                continue;
+            }
+
+            int terminatorByte
+                    = position - 2;
+
+            if (terminatorByte < startByte) {
+                break;
+            }
+
+            int terminator
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            terminatorByte
+                    );
+
+            if (terminator == 0x0000) {
+                return terminatorByte;
+            }
+        }
+
+        /*
+     * Algunos archivos originales tienen entradas defectuosas
+     * sin el separador 0x00FF.
+     *
+     * Como la tabla de offsets ya delimita la entrada,
+     * usamos como respaldo el último 0x0000 encontrado.
+         */
+        for (int position = endByte - 2;
+                position >= startByte;
+                position -= 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            position
+                    );
+
+            if (value == 0x0000) {
+                System.out.println(
+                        "[SPANISH PATCH WARNING] Entry "
+                        + entryIndex
+                        + " has no final 0x00FF. "
+                        + "Using the last 0x0000 as terminator."
+                );
+
+                return position;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "La entrada "
+                + entryIndex
+                + " no contiene ni separador 0x00FF "
+                + "ni terminador final 0x0000."
+        );
     }
 
     private static int findLastEntrySeparator(
@@ -352,13 +431,34 @@ public final class SpanishTextPatcher {
 
     private static int patchEntryPayload(
             byte[] data,
-            int startByte,
-            int endByte
+            int entryStartByte,
+            int entryEndByte
     ) {
+        int textStartByte
+                = findPatchableTextStart(
+                        data,
+                        entryStartByte,
+                        entryEndByte
+                );
+
+        /*
+     * Puede tratarse de una entrada sin texto visible.
+         */
+        if (textStartByte < 0) {
+            return 0;
+        }
+
+        int textEndByte
+                = findPatchableTextEnd(
+                        data,
+                        textStartByte,
+                        entryEndByte
+                );
+
         int replacementCount = 0;
 
-        for (int offset = startByte;
-                offset + 1 < endByte;
+        for (int offset = textStartByte;
+                offset + 1 < textEndByte;
                 offset += 2) {
 
             char currentCharacter
@@ -383,9 +483,201 @@ public final class SpanishTextPatcher {
             );
 
             replacementCount++;
+
+            System.out.printf(
+                    "[SPANISH PATCH] Offset 0x%08X: U+%04X -> U+%04X%n",
+                    offset,
+                    (int) currentCharacter,
+                    (int) replacement.charValue()
+            );
         }
 
         return replacementCount;
+    }
+
+    private static int findPatchableTextStart(
+            byte[] data,
+            int entryStartByte,
+            int entryEndByte
+    ) {
+        /*
+     * Las entradas de diálogo normalmente usan 0x000B
+     * como comando inmediatamente anterior al texto.
+     *
+     * Todo lo anterior se conserva como información
+     * estructural de la entrada.
+         */
+        for (int offset = entryStartByte;
+                offset + 1 < entryEndByte;
+                offset += 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            offset
+                    );
+
+            if (value == 0x000B) {
+                return offset + 2;
+            }
+        }
+
+        /*
+     * Algunas entradas, como menús y descripciones,
+     * no usan 0x000B. En esos casos buscamos el primer
+     * tramo reconocible de texto.
+         */
+        return findLikelyTextRun(
+                data,
+                entryStartByte,
+                entryEndByte
+        );
+    }
+
+    private static int findLikelyTextRun(
+            byte[] data,
+            int startByte,
+            int endByte
+    ) {
+        int offset = startByte;
+
+        while (offset + 1 < endByte) {
+
+            char currentCharacter
+                    = readUtf16LeCharacter(
+                            data,
+                            offset
+                    );
+
+            if (!isLikelyTextCharacter(
+                    currentCharacter
+            )) {
+                offset += 2;
+                continue;
+            }
+
+            int runStartByte = offset;
+            int textCharacterCount = 0;
+
+            while (offset + 1 < endByte) {
+
+                char runCharacter
+                        = readUtf16LeCharacter(
+                                data,
+                                offset
+                        );
+
+                if (!isLikelyTextCharacter(
+                        runCharacter
+                )) {
+                    break;
+                }
+
+                /*
+             * Los espacios y signos ayudan a formar el tramo,
+             * pero exigimos al menos dos letras o números
+             * para considerarlo texto real.
+                 */
+                if (Character.isLetterOrDigit(
+                        runCharacter
+                )) {
+                    textCharacterCount++;
+                }
+
+                offset += 2;
+            }
+
+            if (textCharacterCount >= 2) {
+                return runStartByte;
+            }
+
+            /*
+         * Evita quedar detenido en el mismo carácter
+         * cuando el tramo fue demasiado corto.
+             */
+            if (offset == runStartByte) {
+                offset += 2;
+            }
+        }
+
+        return -1;
+    }
+
+    private static boolean isLikelyTextCharacter(
+            char character
+    ) {
+        if (Character.isLetterOrDigit(
+                character
+        )) {
+            return true;
+        }
+
+        if (character == ' '
+                || character == '\t') {
+
+            return true;
+        }
+
+        switch (character) {
+            case '.':
+            case ',':
+            case ';':
+            case ':':
+            case '!':
+            case '?':
+            case '¡':
+            case '¿':
+            case '\'':
+            case '"':
+            case '-':
+            case '(':
+            case ')':
+            case '[':
+            case ']':
+            case '/':
+            case '%':
+            case '+':
+            case '*':
+            case '=':
+            case '<':
+            case '>':
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private static int findPatchableTextEnd(
+            byte[] data,
+            int textStartByte,
+            int entryEndByte
+    ) {
+        /*
+     * En las entradas de diálogo, 0x0004 suele marcar
+     * el final del bloque textual.
+         */
+        for (int offset = textStartByte;
+                offset + 1 < entryEndByte;
+                offset += 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            offset
+                    );
+
+            if (value == 0x0004) {
+                return offset;
+            }
+        }
+
+        /*
+     * Las entradas simples de menú no siempre incluyen
+     * 0x0004. En ese caso usamos el límite que ya calculó
+     * patchTextEntries(), justo antes del terminador final.
+         */
+        return entryEndByte;
     }
 
     /**
@@ -535,6 +827,11 @@ public final class SpanishTextPatcher {
                                     .toArray(Path[]::new);
 
                     for (Path textFile : textFiles) {
+
+                        System.out.println(
+                                "[SPANISH PATCH] Processing: "
+                                + textFile
+                        );
                         int replacements
                                 = patchFile(
                                         textFile,
@@ -665,6 +962,10 @@ public final class SpanishTextPatcher {
                                     .toArray(Path[]::new);
 
                     for (Path matchingFile : matchingFiles) {
+                        System.out.println(
+                                "[SPANISH PATCH] Processing: "
+                                + matchingFile
+                        );
                         int replacements
                                 = patchFile(
                                         matchingFile,

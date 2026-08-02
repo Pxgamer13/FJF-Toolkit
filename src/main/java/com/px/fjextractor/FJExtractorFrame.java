@@ -57,7 +57,7 @@ import javax.swing.JMenuItem;
 
 public final class FJExtractorFrame extends JFrame {
 
-    private static final String APP_VERSION = "1.0";
+    private static final String APP_VERSION = "1.1";
 
     private static final String APP_AUTHOR = "Pxgamer13";
 
@@ -1886,9 +1886,14 @@ public final class FJExtractorFrame extends JFrame {
                                     exception
                             );
 
+                    String errorMessage
+                            = safeMessage(
+                                    cause
+                            );
+
                     appendActivity(
-                            "Error: "
-                            + safeMessage(cause)
+                            "Error:\n"
+                            + errorMessage
                     );
 
                     setBusyState(
@@ -2209,11 +2214,25 @@ public final class FJExtractorFrame extends JFrame {
     private Throwable unwrapException(
             Throwable exception
     ) {
+        if (exception == null) {
+            return null;
+        }
+
         Throwable current
                 = exception;
 
-        while (current.getCause() != null
-                && current != current.getCause()) {
+        /*
+     * Solo desenvolvemos excepciones técnicas creadas
+     * por SwingWorker y tareas en segundo plano.
+     *
+     * No recorremos todas las causas, porque perderíamos
+     * los mensajes contextuales añadidos por las clases
+     * de procesamiento, como la ruta del archivo que falló.
+         */
+        while ((current instanceof java.util.concurrent.ExecutionException
+                || current instanceof java.util.concurrent.CompletionException)
+                && current.getCause() != null
+                && current.getCause() != current) {
 
             current
                     = current.getCause();

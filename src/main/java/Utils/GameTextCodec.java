@@ -573,16 +573,16 @@ public final class GameTextCodec {
             );
         }
 
-        if (endByte - startByte < 4) {
+        if (endByte - startByte < 2) {
             throw new IllegalArgumentException(
                     "Subtitle "
                     + subtitleIndex
-                    + " is too small to contain its trailer."
+                    + " is too small to contain its terminator."
             );
         }
 
-        int separatorByte
-                = findFinalSeparator(
+        int terminatorByte
+                = findEntryTerminatorByte(
                         data,
                         startByte,
                         endByte,
@@ -590,48 +590,96 @@ public final class GameTextCodec {
                 );
 
         /*
-     * El uint16 inmediatamente anterior al 00FF
-     * debe ser el terminador 0000.
-         */
-        int terminatorByte
-                = separatorByte - 2;
-
-        if (terminatorByte < startByte) {
-            throw new IllegalArgumentException(
-                    "Subtitle "
-                    + subtitleIndex
-                    + " has no terminator before separator 0x00FF."
-            );
-        }
-
-        int terminator
-                = readUnsignedShortLittleEndian(
-                        data,
-                        terminatorByte
-                );
-
-        if (terminator != TERMINATOR) {
-            throw new IllegalArgumentException(
-                    "Subtitle "
-                    + subtitleIndex
-                    + " does not contain terminator 0x0000 "
-                    + "before separator 0x00FF. Found: 0x"
-                    + String.format(
-                            "%04X",
-                            terminator
-                    )
-            );
-        }
-
-        /*
      * Todo lo anterior al terminador estructural
-     * es contenido del subtítulo.
+     * se conserva como contenido, incluidos comandos.
          */
         return new String(
                 data,
                 startByte,
                 terminatorByte - startByte,
                 StandardCharsets.UTF_16LE
+        );
+    }
+
+    private static int findEntryTerminatorByte(
+            byte[] data,
+            int startByte,
+            int endByte,
+            int subtitleIndex
+    ) {
+        /*
+     * Formato normal:
+     *
+     * contenido
+     * 0000
+     * 00FF
+         */
+        for (int position = endByte - 2;
+                position >= startByte;
+                position -= 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            position
+                    );
+
+            if (value != ENTRY_SEPARATOR) {
+                continue;
+            }
+
+            int terminatorByte
+                    = position - 2;
+
+            if (terminatorByte < startByte) {
+                break;
+            }
+
+            int terminator
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            terminatorByte
+                    );
+
+            if (terminator == TERMINATOR) {
+                return terminatorByte;
+            }
+        }
+
+        /*
+     * Compatibilidad con archivos originales defectuosos
+     * que no contienen el 00FF final.
+     *
+     * La tabla de offsets ya delimita la entrada, por lo que
+     * usamos el último 0000 dentro de su rango.
+         */
+        for (int position = endByte - 2;
+                position >= startByte;
+                position -= 2) {
+
+            int value
+                    = readUnsignedShortLittleEndian(
+                            data,
+                            position
+                    );
+
+            if (value == TERMINATOR) {
+                System.out.println(
+                        "[GAME TEXT WARNING] Subtitle "
+                        + subtitleIndex
+                        + " has no final 0x00FF. "
+                        + "Using the last 0x0000 as terminator."
+                );
+
+                return position;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Subtitle "
+                + subtitleIndex
+                + " contains neither a valid 0x0000 0x00FF trailer "
+                + "nor a fallback 0x0000 terminator."
         );
     }
 

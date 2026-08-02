@@ -210,14 +210,14 @@ public class FJExtractor {
         SpanishTextPatcher.DirectoryPatchResult result
                 = SpanishTextPatcher.patchBinDirectory(
                         Path.of(
-                                "D:\\SAINTSEIYAUNDUB\\LOCALIZAR\\PARCHEAR"
+                                "D:\\SAINTSEIYAUNDUB\\MSGFIX"
                         ),
                         true,
                         false
                 );
 
         System.exit(0);
-         */
+*/         
         FJExtractorFrame.applyLookAndFeel();
 
         try {

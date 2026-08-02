@@ -45,11 +45,13 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
+import javax.swing.JCheckBox;
 import java.awt.Component;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.JTextArea;
+import Utils.SpanishTextPatcher;
 
 public final class GameTextEditorFrame
         extends JFrame {
@@ -109,6 +111,7 @@ public final class GameTextEditorFrame
     private JButton moveDownButton;
     private JButton saveAsButton;
     private JButton replaceButton;
+    private JCheckBox applySpanishPatchOnSaveCheckBox;
 
     public GameTextEditorFrame(
             Frame owner,
@@ -938,6 +941,50 @@ public final class GameTextEditorFrame
                 secondaryTextColor
         );
 
+        JPanel rightPanel
+                = new JPanel(
+                        new BorderLayout(
+                                14,
+                                0
+                        )
+                );
+
+        rightPanel.setOpaque(false);
+
+        applySpanishPatchOnSaveCheckBox
+                = new JCheckBox(
+                        "Apply Spanish patch on save / replace"
+                );
+
+        applySpanishPatchOnSaveCheckBox.setOpaque(false);
+
+        applySpanishPatchOnSaveCheckBox.setFont(
+                new Font(
+                        Font.SANS_SERIF,
+                        Font.PLAIN,
+                        12
+                )
+        );
+
+        applySpanishPatchOnSaveCheckBox.setForeground(
+                textColor
+        );
+
+        applySpanishPatchOnSaveCheckBox.setToolTipText(
+                "Applies the Spanish character compatibility patch "
+                + "to the saved file without requiring a rebuild."
+        );
+
+        /*
+     * Si el archivo fue abierto restaurando los kanjis
+     * a caracteres españoles, activamos esta opción
+     * automáticamente para que al guardarlo vuelva
+     * a quedar parcheado.
+         */
+        applySpanishPatchOnSaveCheckBox.setSelected(
+                restoreSpanishCharacters
+        );
+
         JPanel saveButtons
                 = new JPanel(
                         new FlowLayout(
@@ -959,7 +1006,7 @@ public final class GameTextEditorFrame
         );
 
         replaceButton
-                = createPrimaryButton(
+                = createSecondaryButton(
                         "Replace Current File"
                 );
 
@@ -970,13 +1017,23 @@ public final class GameTextEditorFrame
         saveButtons.add(saveAsButton);
         saveButtons.add(replaceButton);
 
+        rightPanel.add(
+                applySpanishPatchOnSaveCheckBox,
+                BorderLayout.WEST
+        );
+
+        rightPanel.add(
+                saveButtons,
+                BorderLayout.EAST
+        );
+
         panel.add(
                 statusLabel,
                 BorderLayout.CENTER
         );
 
         panel.add(
-                saveButtons,
+                rightPanel,
                 BorderLayout.EAST
         );
 
@@ -1103,6 +1160,9 @@ public final class GameTextEditorFrame
         );
 
         button.setFocusPainted(false);
+
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
 
         button.setCursor(
                 Cursor.getPredefinedCursor(
@@ -1356,6 +1416,32 @@ public final class GameTextEditorFrame
         );
     }
 
+    private int writeGameTextFile(
+            Path outputPath
+    ) throws IOException {
+
+        GameTextCodec.write(
+                outputPath,
+                document
+        );
+
+        if (!applySpanishPatchOnSaveCheckBox.isSelected()) {
+            return 0;
+        }
+
+        /*
+     * Parchea directamente el archivo recién guardado.
+     *
+     * Entrada y salida son la misma ruta.
+     * false evita crear un respaldo .bak.
+         */
+        return SpanishTextPatcher.patchFile(
+                outputPath,
+                outputPath,
+                false
+        );
+    }
+
     private void saveAs() {
         stopCellEditing();
 
@@ -1407,10 +1493,10 @@ public final class GameTextEditorFrame
         }
 
         try {
-            GameTextCodec.write(
-                    selectedPath,
-                    document
-            );
+            int replacements
+                    = writeGameTextFile(
+                            selectedPath
+                    );
 
             currentPath
                     = selectedPath
@@ -1419,6 +1505,18 @@ public final class GameTextEditorFrame
 
             rememberDirectory(currentPath);
             updateDocumentInformation();
+
+            String patchStatus;
+
+            if (applySpanishPatchOnSaveCheckBox.isSelected()) {
+                patchStatus
+                        = "\n\nSpanish patch applied."
+                        + "\nCharacter replacements: "
+                        + replacements;
+            } else {
+                patchStatus
+                        = "\n\nSpanish patch not applied.";
+            }
 
             setStatus(
                     "Saved as "
@@ -1430,7 +1528,8 @@ public final class GameTextEditorFrame
                     this,
                     "The subtitle file was saved successfully."
                     + "\n\n"
-                    + currentPath,
+                    + currentPath
+                    + patchStatus,
                     "File Saved",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -1464,12 +1563,24 @@ public final class GameTextEditorFrame
         }
 
         try {
-            GameTextCodec.write(
-                    currentPath,
-                    document
-            );
+            int replacements
+                    = writeGameTextFile(
+                            currentPath
+                    );
 
             updateDocumentInformation();
+
+            String patchStatus;
+
+            if (applySpanishPatchOnSaveCheckBox.isSelected()) {
+                patchStatus
+                        = "\n\nSpanish patch applied."
+                        + "\nCharacter replacements: "
+                        + replacements;
+            } else {
+                patchStatus
+                        = "\n\nSpanish patch not applied.";
+            }
 
             setStatus(
                     "Current file replaced successfully."
@@ -1479,7 +1590,8 @@ public final class GameTextEditorFrame
                     this,
                     "The current file was replaced successfully."
                     + "\n\n"
-                    + currentPath,
+                    + currentPath
+                    + patchStatus,
                     "File Replaced",
                     JOptionPane.INFORMATION_MESSAGE
             );
